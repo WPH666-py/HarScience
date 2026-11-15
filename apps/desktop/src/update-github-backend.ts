@@ -23,7 +23,7 @@ import type {
  * repository is the channel identity rather than a tunable: a build that
  * checks a different repository is a different product build.
  */
-export const DESKTOP_UPDATE_RELEASE_REPOSITORY = 'WPH666-py/Harness-CN'
+export const DESKTOP_UPDATE_RELEASE_REPOSITORY = 'WPH666-py/HarScience'
 
 /** One request timeout's worth of GitHub's documented unauthenticated ceiling: 60 requests per hour per address. */
 const RELEASES_PER_PAGE = 30
@@ -170,7 +170,7 @@ export function releaseVersion(tagName: string): string | undefined {
  * @returns exact asset filename expected for the version.
  */
 export function expectedAssetName(version: string): string {
-  return `Harness-CN-${version}-win-x64-setup.exe`
+  return `HarScience_${version}_x64-setup.exe`
 }
 
 /**
@@ -252,7 +252,7 @@ export class DesktopGithubUpdateBackend implements DesktopUpdateBackend {
       response = await this.options.fetch(this.releasesEndpoint(), {
         headers: {
           accept: 'application/vnd.github+json',
-          'user-agent': 'Harness-CN-Desktop',
+          'user-agent': 'HarScience-Desktop',
         },
         signal: controller.signal,
       })

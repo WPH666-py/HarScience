@@ -11,7 +11,7 @@ import { DesktopElectronUpdaterBackend } from './update-electron-backend.ts'
 const { autoUpdater } = electronUpdater
 
 /** Subdirectory of the platform temp directory that holds a downloaded installer. */
-const DOWNLOAD_DIRECTORY_NAME = 'harness-cn-update'
+const DOWNLOAD_DIRECTORY_NAME = 'harscience-update'
 
 /** Options for {@link createDesktopUpdateBackend}. */
 export interface DesktopUpdateBackendOptions {

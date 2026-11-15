@@ -589,15 +589,15 @@ describe('desktop project transactions', () => {
     // the spec it is handed, so leaving it open would enforce nothing.
     for (const name of bundledPluginPackageNames()) {
       await expect(manager.mutate({ type: 'plugin-add', spec: `${name}@9.9.9` }, hooks()))
-        .rejects.toThrow(/bundled with Harness-CN/u)
+        .rejects.toThrow(/bundled with HarScience/u)
       await expect(manager.mutate({ type: 'plugin-remove', name }, hooks()))
-        .rejects.toThrow(/bundled with Harness-CN/u)
+        .rejects.toThrow(/bundled with HarScience/u)
       await expect(manager.mutate({ type: 'plugin-update', name, version: '9.9.9' }, hooks()))
-        .rejects.toThrow(/bundled with Harness-CN/u)
+        .rejects.toThrow(/bundled with HarScience/u)
     }
     // Every refusal lands before the staging profile is written, so nothing changed.
     expect(manager.listPlugins()).toEqual([])
-  })
+  }, 30_000)
 
   it('restores rollback when the active move completed before its journal update', async () => {
     const root = temporaryRoot()

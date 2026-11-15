@@ -1,5 +1,5 @@
 /**
- * Publish one Harness-CN release to GitHub and Gitee.
+ * Publish one HarScience release to GitHub and Gitee.
  *
  * Both hosts are published from the same source of truth — the same files and the same body of
  * release notes — so a user who can only reach one of them gets the same version, the same notes,
@@ -15,20 +15,20 @@
  * maintainer's checkout; the defaults are the two this product publishes to.
  *
  *   GH_TOKEN=... GITEE_TOKEN=... \
- *   node scripts/release/publish-harness-cn.mjs <version> <notes-file> <asset> [<asset>...]
+ *   node scripts/release/publish-harscience.mjs <version> <notes-file> <asset> [<asset>...]
  */
 
 import { createHash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 
-const GITHUB_REPOSITORY = process.env.HARNESS_CN_GITHUB_REPOSITORY ?? 'WPH666-py/Harness-CN'
-const GITEE_REPOSITORY = process.env.HARNESS_CN_GITEE_REPOSITORY ?? 'ph-wang/Harness-CN'
+const GITHUB_REPOSITORY = process.env.HARSCIENCE_GITHUB_REPOSITORY ?? 'WPH666-py/HarScience'
+const GITEE_REPOSITORY = process.env.HARSCIENCE_GITEE_REPOSITORY ?? 'ph-wang/HarScience'
 const GITEE_ATTACHMENT_LIMIT = 100 * 1024 * 1024
 
 const [version, notesArgument, ...assetArguments] = process.argv.slice(2)
 if (version === undefined || notesArgument === undefined || assetArguments.length === 0) {
-  throw new Error('usage: node publish-harness-cn.mjs <version> <notes-file> <asset> [<asset>...]')
+  throw new Error('usage: node publish-harscience.mjs <version> <notes-file> <asset> [<asset>...]')
 }
 const notes = (await readFile(resolve(notesArgument), 'utf8')).trim()
 const tag = `v${version}`
@@ -80,7 +80,7 @@ async function request(url, init, expected) {
 const githubHeaders = {
   authorization: `token ${githubToken}`,
   accept: 'application/vnd.github+json',
-  'user-agent': 'Harness-CN-release',
+  'user-agent': 'HarScience-release',
   'content-type': 'application/json; charset=utf-8',
 }
 
@@ -132,7 +132,7 @@ for (const asset of assets) {
       headers: {
         authorization: `token ${githubToken}`,
         accept: 'application/vnd.github+json',
-        'user-agent': 'Harness-CN-release',
+        'user-agent': 'HarScience-release',
         'content-type': 'application/octet-stream',
       },
       body: await readFile(asset.path),

@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  adoptHarnessCnHome,
-  defaultHarnessCnHome,
+  adoptHarScienceHome,
+  defaultHarScienceHome,
   describeHomeMigration,
-  HARNESS_CN_MIGRATION_MARKER,
+  HARSCIENCE_MIGRATION_MARKER,
   migrateLegacyHarnessHome,
 } from '../src/product-home.ts'
 
@@ -58,21 +58,21 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
-describe('adoptHarnessCnHome', () => {
+describe('adoptHarScienceHome', () => {
   it('fills in the product home and leaves an explicitly configured one alone', () => {
     const root = temporaryRoot()
     withUserHome(root, () => {
       const empty: Record<string, string | undefined> = {}
-      expect(adoptHarnessCnHome(empty)).toBe(resolve(defaultHarnessCnHome()))
-      expect(empty.DSH_HOME).toBe(defaultHarnessCnHome())
+      expect(adoptHarScienceHome(empty)).toBe(resolve(defaultHarScienceHome()))
+      expect(empty.DSH_HOME).toBe(defaultHarScienceHome())
 
       const blank: Record<string, string | undefined> = { DSH_HOME: '   ' }
-      expect(adoptHarnessCnHome(blank)).toBe(resolve(defaultHarnessCnHome()))
-      expect(blank.DSH_HOME).toBe(defaultHarnessCnHome())
+      expect(adoptHarScienceHome(blank)).toBe(resolve(defaultHarScienceHome()))
+      expect(blank.DSH_HOME).toBe(defaultHarScienceHome())
 
       const chosen = join(root, 'chosen-home')
       const explicit: Record<string, string | undefined> = { DSH_HOME: chosen }
-      expect(adoptHarnessCnHome(explicit)).toBe(resolve(chosen))
+      expect(adoptHarScienceHome(explicit)).toBe(resolve(chosen))
       expect(explicit.DSH_HOME).toBe(chosen)
     })
   })
@@ -80,7 +80,7 @@ describe('adoptHarnessCnHome', () => {
   it('names a home beside, not inside, the shared one', () => {
     const root = temporaryRoot()
     withUserHome(root, () => {
-      expect(defaultHarnessCnHome()).toBe(join(root, '.harness-cn'))
+      expect(defaultHarScienceHome()).toBe(join(root, '.harscience'))
     })
   })
 
@@ -90,20 +90,20 @@ describe('adoptHarnessCnHome', () => {
       // The other desktop product exports DSH_HOME machine-wide; a packaged Harness-CN must not
       // adopt that home and start moving a profile it does not own.
       const shared: Record<string, string | undefined> = { DSH_HOME: join(root, '.dsh') }
-      expect(adoptHarnessCnHome(shared, { packaged: true })).toBe(resolve(defaultHarnessCnHome()))
-      expect(shared.DSH_HOME).toBe(defaultHarnessCnHome())
+      expect(adoptHarScienceHome(shared, { packaged: true })).toBe(resolve(defaultHarScienceHome()))
+      expect(shared.DSH_HOME).toBe(defaultHarScienceHome())
     })
   })
 
-  it('lets HARNESS_CN_HOME move the packaged home and outranks DSH_HOME', () => {
+  it('lets HARSCIENCE_HOME move the packaged home and outranks DSH_HOME', () => {
     const root = temporaryRoot()
     withUserHome(root, () => {
       const chosen = join(root, 'own-home')
-      const env: Record<string, string | undefined> = { DSH_HOME: join(root, '.dsh'), HARNESS_CN_HOME: chosen }
-      expect(adoptHarnessCnHome(env, { packaged: true })).toBe(resolve(chosen))
+      const env: Record<string, string | undefined> = { DSH_HOME: join(root, '.dsh'), HARSCIENCE_HOME: chosen }
+      expect(adoptHarScienceHome(env, { packaged: true })).toBe(resolve(chosen))
       expect(env.DSH_HOME).toBe(chosen)
-      const blank: Record<string, string | undefined> = { HARNESS_CN_HOME: '  ' }
-      expect(adoptHarnessCnHome(blank, { packaged: true })).toBe(resolve(defaultHarnessCnHome()))
+      const blank: Record<string, string | undefined> = { HARSCIENCE_HOME: '  ' }
+      expect(adoptHarScienceHome(blank, { packaged: true })).toBe(resolve(defaultHarScienceHome()))
     })
   })
 })
@@ -111,12 +111,12 @@ describe('adoptHarnessCnHome', () => {
 describe('migrateLegacyHarnessHome', () => {
   it('records an absent legacy home without writing a marker into the shared one', () => {
     const root = temporaryRoot()
-    const home = join(root, '.harness-cn')
+    const home = join(root, '.harscience')
     withUserHome(root, () => {
       const first = migrateLegacyHarnessHome({ home, env: {} })
       expect(first.status).toBe('no-legacy-home')
       expect(first.legacyHome).toBe(join(root, '.dsh'))
-      expect(existsSync(join(home, HARNESS_CN_MIGRATION_MARKER))).toBe(true)
+      expect(existsSync(join(home, HARSCIENCE_MIGRATION_MARKER))).toBe(true)
 
       expect(migrateLegacyHarnessHome({ home, env: {} }).status).toBe('already-migrated')
     })
@@ -129,7 +129,7 @@ describe('migrateLegacyHarnessHome', () => {
     withUserHome(root, () => {
       const migration = migrateLegacyHarnessHome({ home: shared, env: { DSH_HOME: shared } })
       expect(migration.status).toBe('same-home')
-      expect(existsSync(join(shared, HARNESS_CN_MIGRATION_MARKER))).toBe(false)
+      expect(existsSync(join(shared, HARSCIENCE_MIGRATION_MARKER))).toBe(false)
       expect(existsSync(join(shared, 'desktop', 'seed'))).toBe(false)
     })
   })
@@ -146,7 +146,7 @@ describe('migrateLegacyHarnessHome', () => {
     write(join(shared, 'profiles', 'desktop', 'package.json'), '{"name":"dsh-profile-desktop"}\n')
     write(join(shared, 'desktop-preferences.json'), '{"closeToTray":true}\n')
     write(join(shared, 'desktop-locale.json'), '{"desktop":"zh"}\n')
-    const home = join(root, '.harness-cn')
+    const home = join(root, '.harscience')
     withUserHome(root, () => {
       const migration = migrateLegacyHarnessHome({ home, env: {} })
       expect(migration.status).toBe('copied')
@@ -166,7 +166,7 @@ describe('migrateLegacyHarnessHome', () => {
       expect(existsSync(join(shared, 'desktop', 'pnpm', 'store', 'marker'))).toBe(true)
       expect(readFileSync(join(shared, 'profiles', 'desktop', 'package.json'), 'utf8')).toContain('dsh-profile-desktop')
 
-      const marker = JSON.parse(readFileSync(join(home, HARNESS_CN_MIGRATION_MARKER), 'utf8')) as {
+      const marker = JSON.parse(readFileSync(join(home, HARSCIENCE_MIGRATION_MARKER), 'utf8')) as {
         schemaVersion: number
         legacyHome: string
         entries: string[]
@@ -182,7 +182,7 @@ describe('migrateLegacyHarnessHome', () => {
     const shared = legacyHome(root)
     write(join(shared, '.credentials.yaml'), 'legacy\n')
     write(join(shared, 'storages', 'workspace.json'), 'legacy\n')
-    const home = join(root, '.harness-cn')
+    const home = join(root, '.harscience')
     write(join(home, '.credentials.yaml'), 'current\n')
     withUserHome(root, () => {
       const migration = migrateLegacyHarnessHome({ home, env: {} })
@@ -199,7 +199,7 @@ describe('migrateLegacyHarnessHome', () => {
     write(join(shared, 'sessions', 'one', 'log.json'), '{}')
     write(join(shared, '.credentials.yaml'), 'key: secret\n')
     write(join(shared, 'logs', 'desktop-next.log'), 'other product\n')
-    const home = join(root, '.harness-cn')
+    const home = join(root, '.harscience')
     withUserHome(root, () => {
       const migration = migrateLegacyHarnessHome({ home, env: {} })
       expect(migration.status).toBe('skipped-desktop-next')
@@ -218,7 +218,7 @@ describe('migrateLegacyHarnessHome', () => {
     const manifest = join(shared, 'profiles', 'desktop', 'package.json')
     write(manifest, '{"name":"dsh-profile-desktop","dsh":{"desktopNextPlugins":1}}\n')
     write(join(shared, '.credentials.yaml'), 'key: secret\n')
-    const home = join(root, '.harness-cn')
+    const home = join(root, '.harscience')
     withUserHome(root, () => {
       const migration = migrateLegacyHarnessHome({ home, env: {} })
       expect(migration.status).toBe('skipped-desktop-next')
@@ -232,7 +232,7 @@ describe('migrateLegacyHarnessHome', () => {
     const shared = legacyHome(root)
     write(join(shared, 'sessions', 'one', 'log.json'), '{}')
     write(join(shared, 'logs', 'desktop-next.log'), 'other product\n')
-    const home = join(root, '.harness-cn')
+    const home = join(root, '.harscience')
     withUserHome(root, () => {
       const skipped = migrateLegacyHarnessHome({ home, env: {} })
       const skippedLines = describeHomeMigration(skipped)

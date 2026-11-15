@@ -90,7 +90,7 @@ export function buildFeedbackMessage(submission: FeedbackSubmission, receivedAt:
   const replyTo = headerSafe(submission.email)
   const body = [
     '<!doctype html><html><body style="font-family:system-ui,sans-serif;line-height:1.7">',
-    '<h2 style="margin:0 0 12px">Harness-CN 用户反馈</h2>',
+    '<h2 style="margin:0 0 12px">HarScience 用户反馈</h2>',
     `<p style="margin:0 0 4px"><strong>回复邮箱：</strong>${escapeHtml(replyTo)}</p>`,
     `<p style="margin:0 0 16px"><strong>提交时间：</strong>${escapeHtml(receivedAt.toISOString())}</p>`,
     '<hr style="border:none;border-top:1px solid #ddd;margin:0 0 16px">',
@@ -99,7 +99,7 @@ export function buildFeedbackMessage(submission: FeedbackSubmission, receivedAt:
   ].join('\r\n')
 
   const headers = [
-    `From: "Harness-CN 反馈" <${SENDER}>`,
+    `From: "HarScience 反馈" <${SENDER}>`,
     `To: <${RECIPIENT}>`,
     `Reply-To: <${replyTo}>`,
     `Subject: ${encodedWord(`用户反馈 - ${replyTo}`)}`,

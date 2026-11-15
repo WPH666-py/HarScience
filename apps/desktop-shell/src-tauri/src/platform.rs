@@ -1,4 +1,4 @@
-// Single-instance claim, process-tree containment, and fatal-error dialog for the Harness-CN shell.
+// Single-instance claim, process-tree containment, and fatal-error dialog for the HarScience shell.
 //
 // All three are done through `windows-sys` rather than a Tauri plugin: the shell needs a handful
 // of Win32 calls, and a plugin would add a JavaScript API and a runtime to a process that uses
@@ -47,7 +47,7 @@ fn window_title() -> String {
 /// The notification area is why this exists. A shell that keeps running after its window is closed
 /// has no visible window left, and `focus_running_instance` finds windows by visibility, so without
 /// this channel a second launch would leave the user with a running product they cannot see.
-const SHOW_EVENT: &str = "Local\\Harness-CN-Show";
+const SHOW_EVENT: &str = "Local\\HarScience-Show";
 
 /// Claim handle, kept so an in-place restart can hand the slot to its replacement.
 static INSTANCE: Mutex<isize> = Mutex::new(0);
@@ -112,7 +112,7 @@ pub fn contain_process_tree(child: &Child) -> bool {
         OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, child.id())
     };
     if process.is_null() {
-        eprintln!("Harness-CN: the sidecar process could not be opened for containment");
+        eprintln!("HarScience: the sidecar process could not be opened for containment");
         return false;
     }
     // A process already inside a job that forbids nesting cannot be moved into this one. That is a
@@ -123,7 +123,7 @@ pub fn contain_process_tree(child: &Child) -> bool {
     unsafe { CloseHandle(process) };
     if error != 0 {
         eprintln!(
-            "Harness-CN: the sidecar could not be contained in a job object (error {error}); \
+            "HarScience: the sidecar could not be contained in a job object (error {error}); \
              a hard kill may leave the Host behind"
         );
         return false;
@@ -179,7 +179,7 @@ pub fn open_external(address: &str) -> bool {
     };
     let code = opened as isize;
     if code <= SHELL_EXECUTE_ERROR_LIMIT {
-        eprintln!("Harness-CN: opening {address} in the browser failed (ShellExecuteW code {code})");
+        eprintln!("HarScience: opening {address} in the browser failed (ShellExecuteW code {code})");
         return false;
     }
     true
@@ -209,7 +209,7 @@ pub fn spawn_installer(installer: &Path, silent_switch: &str) -> bool {
     {
         Ok(_child) => true,
         Err(error) => {
-            eprintln!("Harness-CN: the installer could not be started: {error}");
+            eprintln!("HarScience: the installer could not be started: {error}");
             false
         }
     }
@@ -219,7 +219,7 @@ fn wide(text: &str) -> Vec<u16> {
     OsStr::new(text).encode_wide().chain(std::iter::once(0)).collect()
 }
 
-/// Take this desktop's single Harness-CN slot.
+/// Take this desktop's single HarScience slot.
 ///
 /// The handle is retained rather than leaked because the restart action has to give the slot up
 /// before it starts the replacement, and a replacement that found the slot still taken would
@@ -293,7 +293,7 @@ pub fn create_show_event() {
     // `bManualReset = 0` (auto-reset) and `bInitialState = 0` (non-signaled).
     let handle = unsafe { CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()) };
     if handle.is_null() {
-        eprintln!("Harness-CN: the show event could not be created; a second launch will not raise the window");
+        eprintln!("HarScience: the show event could not be created; a second launch will not raise the window");
         return;
     }
     if let Ok(mut current) = SHOW.lock() {

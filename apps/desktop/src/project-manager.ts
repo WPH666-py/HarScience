@@ -254,7 +254,7 @@ const TRANSITIVE_PINS: Readonly<Record<string, string>> = { '@openmaic/generatio
  */
 function assertNotBundled(name: string): void {
   if (!BUNDLED_PLUGIN_NAMES.has(name)) return
-  throw new Error(`desktop project: ${JSON.stringify(name)} is bundled with Harness-CN and cannot be changed`)
+  throw new Error(`desktop project: ${JSON.stringify(name)} is bundled with HarScience and cannot be changed`)
 }
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\nstrictDepBuilds: true\n'
 const PACKAGE_NAME_PATTERN = /^(?:@[a-z0-9][a-z0-9._~-]*\/[a-z0-9][a-z0-9._~-]*|[a-z0-9][a-z0-9._~-]*)$/u

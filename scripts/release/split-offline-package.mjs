@@ -46,7 +46,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
  * The archive is named after it, so the default asset path has to follow: a branded build splits
  * `<product>-seed-<version>.tar.zst`, and looking for the office product's name would split nothing.
  */
-const PRODUCT_NAME = process.env.HARNESS_CN_PRODUCT?.trim() || 'Harness-CN'
+const PRODUCT_NAME = 'HarScience'
 
 const asset = values.asset
   ?? (values.version === undefined

@@ -1,4 +1,4 @@
-// Harness-CN desktop shell.
+// HarScience desktop shell.
 //
 // The shell owns exactly three things: the windows, the menu bar, and the lifetime of the
 // bundled Node sidecar. Everything about the product itself — the desktop project transaction,
@@ -58,7 +58,6 @@ const API_KEY: &str = "api-key";
 /// Window label of the installed-plugin manager.
 const PLUGINS: &str = "plugins";
 /// The default product (the full edition), which is the one that ships the IM console.
-const OFFICE_PRODUCT: &str = "Harness-CN";
 /// Menu id and window label of the QQ group console, which lives in the workspace page.
 const QQ_CONSOLE: &str = "qq-console";
 /// Menu id of the server manager window.
@@ -77,7 +76,7 @@ const SHOP: &str = "shop";
 const FEEDBACK: &str = "feedback";
 
 /// Id of the notification-area icon the shell keeps alive.
-const TRAY_ID: &str = "harness-cn-tray";
+const TRAY_ID: &str = "harscience-tray";
 /// Tray menu entry that brings the hidden workspace window back.
 const TRAY_SHOW_ID: &str = "tray-show";
 /// Tray menu entry that flips what closing the workspace window does.
@@ -266,7 +265,7 @@ fn open_window(
     // Every window this shell opens is recorded before it is built: a window that renders the wrong
     // thing is then diagnosable from the run log, which is where a user can look, rather than only
     // from a console no build carries.
-    eprintln!("Harness-CN: opening window {label} at {url}");
+    eprintln!("HarScience: opening window {label} at {url}");
     WebviewWindowBuilder::new(app, label, WebviewUrl::External(parsed))
         .title(title)
         .inner_size(width, height)
@@ -524,13 +523,6 @@ fn install_menu(app: &AppHandle) {
             .item(&MenuItemBuilder::with_id("lan", "移动访问").build(app)?)
             .item(&MenuItemBuilder::with_id("logs", "运行日志").build(app)?)
             .item(&MenuItemBuilder::with_id("plugins", "插件管理").build(app)?);
-        // The QQ console is an office-edition entry: the science edition ships no IM plugin, so the
-        // item would open a window whose page has nothing behind it.
-        let menu = if PRODUCT_NAME == OFFICE_PRODUCT {
-            menu.item(&MenuItemBuilder::with_id(QQ_CONSOLE, "QQ 群管理").build(app)?)
-        } else {
-            menu
-        };
         let menu = menu
             .item(&MenuItemBuilder::with_id("updates", "检查更新").build(app)?)
             .item(&MenuItemBuilder::with_id("api-key", "API 密钥").build(app)?)
@@ -544,7 +536,7 @@ fn install_menu(app: &AppHandle) {
         Ok(())
     };
     if let Err(error) = build() {
-        eprintln!("Harness-CN: the menu bar could not be installed: {error}");
+        eprintln!("HarScience: the menu bar could not be installed: {error}");
     }
 }
 
@@ -560,7 +552,7 @@ fn set_update_menu_label(app: &AppHandle, failed: bool) {
     let Some(tauri::menu::MenuItemKind::MenuItem(item)) = menu.get(UPDATE_MENU_ID) else { return };
     let label = if failed { UPDATE_MENU_LABEL_FAILED } else { UPDATE_MENU_LABEL };
     if let Err(error) = item.set_text(label) {
-        eprintln!("Harness-CN: the update menu entry could not be relabelled: {error}");
+        eprintln!("HarScience: the update menu entry could not be relabelled: {error}");
     }
 }
 
@@ -724,7 +716,7 @@ fn install_tray(app: &AppHandle) {
         Ok(())
     };
     if let Err(error) = build() {
-        eprintln!("Harness-CN: the tray icon could not be installed: {error}");
+        eprintln!("HarScience: the tray icon could not be installed: {error}");
     }
 }
 
@@ -753,7 +745,7 @@ fn start_sidecar(app: AppHandle) {
         .and_then(|exe| exe.parent().map(PathBuf::from))
         .unwrap_or_else(|| resource_dir.clone());
     eprintln!(
-        "Harness-CN: node={} script={} resource_dir={} log_dir={} install_dir={}",
+        "HarScience: node={} script={} resource_dir={} log_dir={} install_dir={}",
         node.display(),
         script.display(),
         resource_dir.display(),
@@ -773,10 +765,7 @@ fn start_sidecar(app: AppHandle) {
         // An installed launch says so, because the sidecar has to tell an inherited `DSH_HOME`
         // (the other desktop product's, often exported machine-wide) from a home this product was
         // pointed at on purpose. Without the mark both products resolve one shared home.
-        .env("HARNESS_CN_PACKAGED", "1")
-        // The branded shell names the product in its own startup copy, and the sidecar is the
-        // process that renders it; passing the compile-time name keeps both halves in agreement.
-        .env("HARNESS_CN_PRODUCT", PRODUCT_NAME)
+        .env("HARSCIENCE_PACKAGED", "1")
         // `CREATE_NO_WINDOW` because `node.exe` would otherwise allocate the console this shell
         // has no use for. The sidecar is contained in a job immediately after it is spawned —
         // before it can load its own entry point, let alone start the Host — so no separate
@@ -892,7 +881,7 @@ fn stop_sidecar(app: &AppHandle) {
     while Instant::now() < deadline {
         match child.try_wait() {
             Ok(Some(status)) => {
-                eprintln!("Harness-CN: the sidecar exited cleanly ({status})");
+                eprintln!("HarScience: the sidecar exited cleanly ({status})");
                 return;
             }
             // A failed poll is not evidence the child is alive, so it falls through to the kill
@@ -901,7 +890,7 @@ fn stop_sidecar(app: &AppHandle) {
             Ok(None) => std::thread::sleep(Duration::from_millis(100)),
         }
     }
-    eprintln!("Harness-CN: the sidecar did not stop within {GRACEFUL_STOP:?}; killing the process tree");
+    eprintln!("HarScience: the sidecar did not stop within {GRACEFUL_STOP:?}; killing the process tree");
     platform::terminate(pid);
     let _ = child.kill();
     let _ = child.wait();
@@ -969,7 +958,7 @@ fn main() {
                 && sidecar_alive
                 && handle.get_webview_window(MAIN).is_none()
             {
-                eprintln!("Harness-CN: a window closed while the launch is still running; staying up");
+                eprintln!("HarScience: a window closed while the launch is still running; staying up");
                 api.prevent_exit();
             }
         }

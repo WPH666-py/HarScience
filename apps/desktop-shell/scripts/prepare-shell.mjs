@@ -35,13 +35,13 @@ const SEED_SOURCE = join(BUILD_ROOT, 'seed')
 const SEED_STAGED = join(RESOURCE_ROOT, 'seed')
 
 /**
- * Product this build ships, from the name the release driver passes in.
+ * Product this build ships.
  *
- * It appears in the archive's file name because one tree publishes two products: the first launch
- * looks for `<product>-seed-<version>.tar.zst`, so the archive a build produces has to carry the
- * same product name as the installer that fetches it.
+ * It appears in the archive's file name because the first launch looks for
+ * `<product>-seed-<version>.tar.zst`, so the archive a build produces has to carry the same product
+ * name as the installer that fetches it.
  */
-const PRODUCT_NAME = process.env.HARNESS_CN_PRODUCT?.trim() || 'Harness-CN'
+const PRODUCT_NAME = 'HarScience'
 
 /**
  * The version the installer will report.
@@ -63,7 +63,7 @@ function applicationVersion() {
   if (crate?.[1] !== config.version) {
     throw new Error(`prepare-shell: Cargo.toml declares ${String(crate?.[1])} while tauri.conf.json declares ${config.version}`)
   }
-  const locked = /\[\[package\]\]\nname = "harness-cn"\nversion = "([^"]+)"/.exec(readFileSync(join(PACKAGE_ROOT, 'src-tauri', 'Cargo.lock'), 'utf8'))
+  const locked = /\[\[package\]\]\nname = "harscience"\nversion = "([^"]+)"/.exec(readFileSync(join(PACKAGE_ROOT, 'src-tauri', 'Cargo.lock'), 'utf8'))
   if (locked?.[1] !== config.version) {
     throw new Error(`prepare-shell: Cargo.lock declares ${String(locked?.[1])} while tauri.conf.json declares ${config.version}`)
   }

@@ -7,20 +7,20 @@
  * bytes this machine produced, which is the only check that covers either host's failure mode.
  *
  *   GH_TOKEN=... GITEE_TOKEN=... \
- *   node scripts/release/verify-harness-cn-release.mjs <version> <directory-of-assets>
+ *   node scripts/release/verify-harscience-release.mjs <version> <directory-of-assets>
  */
 
 import { createHash } from 'node:crypto'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
-const GITHUB_REPOSITORY = process.env.HARNESS_CN_GITHUB_REPOSITORY ?? 'WPH666-py/Harness-CN'
-const GITEE_REPOSITORY = process.env.HARNESS_CN_GITEE_REPOSITORY ?? 'ph-wang/Harness-CN'
-const USER_AGENT = 'Harness-CN-verify'
+const GITHUB_REPOSITORY = process.env.HARSCIENCE_GITHUB_REPOSITORY ?? 'WPH666-py/HarScience'
+const GITEE_REPOSITORY = process.env.HARSCIENCE_GITEE_REPOSITORY ?? 'ph-wang/HarScience'
+const USER_AGENT = 'HarScience-verify'
 
 const [version, directory] = process.argv.slice(2)
 if (version === undefined || directory === undefined) {
-  throw new Error('usage: node verify-harness-cn-release.mjs <version> <directory-of-assets>')
+  throw new Error('usage: node verify-harscience-release.mjs <version> <directory-of-assets>')
 }
 const tag = `v${version}`
 const githubToken = process.env.GH_TOKEN

@@ -1,30 +1,23 @@
 /**
  * Product identity for this build.
  *
- * One source tree now ships two products — the office-oriented `Harness-CN` and the
- * science-oriented `HarScience` — and the difference between them is branding plus the bundled
- * plugin set, not a code fork. The release driver bakes the product name into the shell
- * (`HARNESS_CN_PRODUCT`) and into the sidecar it spawns, and everything user-facing that the shell
- * itself renders takes the name from here.
- *
- * The name is read once at import time on purpose: it arrives from the process environment the
- * launcher sets, so it cannot change while the process runs, and reading it on every call would only
- * make the branding look optional to its callers.
+ * This repository ships one product: HarScience, the science- and engineering-oriented build of
+ * the DeepSeek Harness desktop shell. The office product Harness-CN lives in its own repository, so
+ * the name is a constant here rather than a value the release driver bakes in through the
+ * environment.
+ * @module
  */
 import type { DesktopLocale, DesktopMessages } from './locale.ts'
 
-export const PRODUCT_NAME = process.env.HARNESS_CN_PRODUCT?.trim() || 'Harness-CN'
-
-/** Marks the unbranded product, whose copy the locale dictionary already carries. */
-const DEFAULT_PRODUCT = 'Harness-CN'
+/** Name this product carries in every user-facing surface the shell itself renders. */
+export const PRODUCT_NAME = 'HarScience'
 
 /**
  * Rewrites the startup copy to name this product.
  *
  * The startup page and the splash window take their text from the shell's locale endpoint, so a
- * branded build only has to replace the strings that name the product; every other line stays as the
- * locale dictionary wrote it. When the product is the unbranded default the dictionary is returned
- * untouched, so Harness-CN keeps reading exactly as before.
+ * build only has to replace the strings that name the product; every other line stays as the
+ * locale dictionary wrote it.
  *
  * @param messages - locale dictionary resolved for this launch.
  * @param localeId - locale the dictionary was chosen for.
@@ -34,7 +27,6 @@ export function productMessages(
   messages: DesktopMessages,
   localeId: DesktopLocale['id'],
 ): DesktopMessages {
-  if (PRODUCT_NAME === DEFAULT_PRODUCT) return messages
   const chinese = localeId === 'zh-CN'
   return {
     ...messages,

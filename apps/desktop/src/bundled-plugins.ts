@@ -79,22 +79,6 @@ const ALL_PLUGINS: readonly BundledPlugin[] = [
     version: '3.0.6',
     active: true,
   },
-  {
-    // WeChat bridge.
-    //
-    // 0.8.0 was the last release declaring `engines.dsh >=0.1.2-rc.1`, the line this product
-    // carries, so the earlier pins stopped there: 0.9.7 fixed the engine at `0.2.0-rc.2` and later
-    // releases widened it to `>=0.2.0-rc.2`. That declared range is stale rather than true — it was
-    // raised when the author moved their own baseline, not because the bridge started calling
-    // 0.2-era APIs. 0.10.0 was observed booting on this exact host line with the row mounted, the
-    // native command layer attached, the approval/question waterfall answerers attached, and the
-    // QR login flow running, with no module-resolution or missing-API failure anywhere in the
-    // startup log. The engine field is metadata no loader on this path enforces; the observable
-    // mount is the stronger evidence, so the shipped version tracks the one verified in the field.
-    name: 'dsh-wechat',
-    version: '0.10.0',
-    active: true,
-  },
   { name: '@jieai/dsh-plugin-vet', version: '0.3.12', active: false }, // peer range excludes this baseline
   { name: '@liustack/modlens', version: '3.26.1', active: true },
   {
@@ -126,7 +110,6 @@ const ALL_PLUGINS: readonly BundledPlugin[] = [
     version: '0.2.26',
     active: false,
   }, // peer range excludes this baseline
-  { name: 'dsh-chat-import', version: '0.17.1', active: true },
   { name: 'dsh-cost-meter', version: '1.7.28', active: false }, // peer range excludes this baseline
   { name: 'dsh-rule-engine', version: '0.6.4', active: false }, // peer range excludes this baseline
   {
@@ -330,37 +313,8 @@ const ALL_PLUGINS: readonly BundledPlugin[] = [
     active: true,
   },
   {
-    // Its `engines.dsh` names `>=0.1.6-0 <0.2.0`, and this line is 0.1.5-rc.33 — the range was
-    // written for a host that did not exist when the plugin was released. Installed either way, but
-    // not listed: an engine the Host refuses would fail the whole Web boot, and a plugin one
-    // toggle away is recoverable where a boot that never finishes is not.
-    name: 'dsh-claude-move',
-    version: '0.4.18',
-    active: false,
-  },
-  {
-    name: '@copylee/dsh-office',
-    version: '1.1.3',
-    active: true,
-  },
-  {
-    name: '@zaofan/dsh-qqbot',
-    version: '1.10.10',
-    active: true,
-  },
-  {
     name: '@yunmiao/studymate',
     version: '2.0.2',
-    active: true,
-  },
-  {
-    name: '@xmanrui/dsh-im',
-    version: '5.1.0',
-    active: true,
-  },
-  {
-    name: 'dsh-email',
-    version: '0.17.2',
     active: true,
   },
   // Community plugins bundled since 0.2.1: each declares `dsh.bundle.patch`, so every one is
@@ -386,9 +340,7 @@ const ALL_PLUGINS: readonly BundledPlugin[] = [
   { name: 'dsh-knowledge-canvas', version: '0.4.5', active: true },
   { name: 'dsh-course-assistant', version: '1.11.1', active: true },
   { name: 'dsh-web-search-pro', version: '0.2.3', active: true },
-  { name: '@changfenhuang/dsh-genui', version: '0.15.0', active: true },
   { name: '@liustack/modsearch', version: '5.10.11', active: true },
-  { name: 'dsh-notify-me', version: '1.17.0', active: true },
   { name: 'dsh-blender', version: '0.2.4', active: true },
   { name: '@linxin666/dsh-pet', version: '0.4.12', active: true },
   { name: 'dsh-scholar-suite', version: '0.1.0', spec: 'file:plugins/dsh-scholar-suite-0.1.0.tgz', active: false }, // peer range excludes this baseline
@@ -403,44 +355,9 @@ const ALL_PLUGINS: readonly BundledPlugin[] = [
 ]
 
 /**
- * Product this build ships, from the name the release driver bakes in.
- *
- * `Harness-CN` is the office-oriented product and keeps the full plugin list; `HarScience` is the
- * science-oriented one and drops the office and messaging plugins, which no science task needs and
- * which cost the seed their download closure.
+ * Plugins this product installs into a fresh Desktop profile, in declaration order.
  */
-export const PRODUCT_EDITION = process.env.HARNESS_CN_PRODUCT?.trim() || 'Harness-CN'
-
-/**
- * Plugins the science product does not ship.
- *
- * Every entry is an office or messaging integration — document suites, IM bridges, mail, the
- * customer-service bot — chosen because the science product's tasks never reach for them. Nothing
- * else is filtered: the whole scientific, academic, math, and writing set stays in both products.
- */
-const SCIENCE_EXCLUDED: ReadonlySet<string> = new Set([
-  '@copylee/dsh-office',
-  '@changfenhuang/dsh-genui',
-  '@xmanrui/dsh-im',
-  'dsh-email',
-  'dsh-wechat',
-  '@zaofan/dsh-qqbot',
-  'dsh-notify-me',
-  'dsh-chat-import',
-  'dsh-claude-move',
-  // 导入本机 Trae / WorkBuddy / Qoder 账号里的可用模型：科研版也要，用户常装这几个客户端。
-])
-
-/**
- * Plugins this edition installs, in declaration order.
- *
- * The science filter is applied here rather than in the array above so that the manifest keeps one
- * readable list of everything the tree knows how to ship, and so a later edition only adds a set.
- */
-export const BUNDLED_PLUGINS: readonly BundledPlugin[] =
-  PRODUCT_EDITION === 'HarScience'
-    ? ALL_PLUGINS.filter((plugin) => !SCIENCE_EXCLUDED.has(plugin.name))
-    : ALL_PLUGINS
+export const BUNDLED_PLUGINS: readonly BundledPlugin[] = ALL_PLUGINS
 
 /**
  * Runtime dependency of a bundled plugin that pnpm does not install on its own.

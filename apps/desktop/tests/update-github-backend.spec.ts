@@ -155,7 +155,7 @@ function digestOf(bytes: Uint8Array): string {
 let directory: string
 
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'harness-cn-update-'))
+  directory = await mkdtemp(join(tmpdir(), 'harscience-update-'))
 })
 
 afterEach(async () => {
@@ -226,7 +226,7 @@ async function checkedBackend(options: {
 
 describe('desktop GitHub release channel metadata', () => {
   it('names the fork release channel in the request URL', () => {
-    expect(DESKTOP_UPDATE_RELEASE_REPOSITORY).toBe('WPH666-py/Harness-CN')
+    expect(DESKTOP_UPDATE_RELEASE_REPOSITORY).toBe('WPH666-py/HarScience')
   })
 
   it('accepts release tags with and without a leading v and rejects non-versions', () => {
@@ -237,14 +237,14 @@ describe('desktop GitHub release channel metadata', () => {
   })
 
   it('expects the asset name the release actually uploads', () => {
-    expect(expectedAssetName('0.1.5-rc.1')).toBe('Harness-CN-0.1.5-rc.1-win-x64-setup.exe')
+    expect(expectedAssetName('0.1.5-rc.1')).toBe('HarScience_0.1.5-rc.1_x64-setup.exe')
     expect(findInstallerAsset([
       assetFixture('harness-cn-0.1.6-win-x64.exe'),
-      assetFixture('Harness-CN-0.1.6-win-x64-setup.exe'),
-    ], '0.1.6')?.name).toBe('Harness-CN-0.1.6-win-x64-setup.exe')
-    expect(findInstallerAsset([assetFixture('Harness-CN-0.1.6-win-x64-setup.exe')], '0.1.6'))
-      .toMatchObject({ name: 'Harness-CN-0.1.6-win-x64-setup.exe' })
-    expect(findInstallerAsset([assetFixture('Harness-CN-0.1.5-rc.1-win-x64-setup.exe')], '0.1.6'))
+      assetFixture('HarScience_0.1.6_x64-setup.exe'),
+    ], '0.1.6')?.name).toBe('HarScience_0.1.6_x64-setup.exe')
+    expect(findInstallerAsset([assetFixture('HarScience_0.1.6_x64-setup.exe')], '0.1.6'))
+      .toMatchObject({ name: 'HarScience_0.1.6_x64-setup.exe' })
+    expect(findInstallerAsset([assetFixture('HarScience_0.1.5-rc.1_x64-setup.exe')], '0.1.6'))
       .toBeUndefined()
   })
 })
@@ -263,7 +263,7 @@ describe('desktop GitHub release channel check', () => {
       .toBe(`https://api.github.com/repos/${DESKTOP_UPDATE_RELEASE_REPOSITORY}/releases?per_page=30`)
     expect(requests[0]?.init?.headers).toEqual({
       accept: 'application/vnd.github+json',
-      'user-agent': 'Harness-CN-Desktop',
+      'user-agent': 'HarScience-Desktop',
     })
     expect(requests[0]?.init?.signal).toBeInstanceOf(AbortSignal)
   })

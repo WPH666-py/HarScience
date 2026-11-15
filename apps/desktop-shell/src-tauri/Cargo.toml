@@ -1,8 +1,8 @@
 [package]
-name = "harness-cn"
+name = "harscience"
 version = "0.2.1-rc.39"
 edition = "2021"
-description = "Harness-CN desktop shell"
+description = "HarScience desktop shell"
 authors = ["水哥"]
 rust-version = "1.77"
 

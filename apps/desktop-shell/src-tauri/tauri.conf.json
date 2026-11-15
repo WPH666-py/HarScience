@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Harness-CN",
+  "productName": "HarScience",
   "version": "0.2.1-rc.39",
-  "identifier": "com.harnesscn.desktop",
+  "identifier": "com.harscience.desktop",
   "build": {
     "frontendDist": "../dist"
   },
@@ -21,9 +21,9 @@
     ],
     "publisher": "水哥",
     "copyright": "青岛理工大学2022级毕业生水哥",
-    "shortDescription": "图形化、平替化、Harness化，就选 Harness-CN！",
+    "shortDescription": "Harness 科研理工版：数学建模、工科题解、学术文献、科学计算一条线。",
     "icon": [
-      "icons/icon.ico"
+      "icons/harscience.ico"
     ],
     "resources": [
       "resources/runtime",
@@ -43,7 +43,7 @@
           "SimpChinese",
           "English"
         ],
-        "installerIcon": "icons/icon.ico",
+        "installerIcon": "icons/harscience.ico",
         "installerHooks": "hooks.nsh"
       },
       "wix": {

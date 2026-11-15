@@ -92,11 +92,11 @@ export interface ReleaseAnswer {
  * anything at all.
  */
 export const RELEASE_SOURCES: readonly ReleaseSource[] = [
-  { id: 'gitee', kind: 'gitee', owner: 'ph-wang', repo: 'Harness-CN' },
-  { id: 'github', kind: 'github', owner: 'WPH666-py', repo: 'Harness-CN' },
+  { id: 'gitee', kind: 'gitee', owner: 'ph-wang', repo: 'HarScience' },
+  { id: 'github', kind: 'github', owner: 'WPH666-py', repo: 'HarScience' },
 ]
 
-export const USER_AGENT = 'Harness-CN-updater'
+export const USER_AGENT = 'HarScience-updater'
 export const CHECK_TIMEOUT_MS = 20_000
 
 function isRecord(value: unknown): value is Record<string, unknown> {

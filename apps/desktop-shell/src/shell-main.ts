@@ -24,7 +24,7 @@ import { resolveDesktopPaths, type DesktopPaths } from '../../desktop/src/paths.
 import { provisionReaBundle } from '../../desktop/src/rea-bundle.ts'
 import { PRODUCT_NAME, productMessages } from '../../desktop/src/product.ts'
 import { adoptRuntimePath, provisionPythonExtras, provisionRuntimes } from '../../desktop/src/runtimes.ts'
-import { adoptHarnessCnHome, describeHomeMigration, HARNESS_CN_HOME_ENV, migrateLegacyHarnessHome } from '../../desktop/src/product-home.ts'
+import { adoptHarScienceHome, describeHomeMigration, HARSCIENCE_HOME_ENV, migrateLegacyHarnessHome } from '../../desktop/src/product-home.ts'
 import { recordFirstLaunch } from '../../desktop/src/first-launch.ts'
 import {
   describeDesktopRecovery,
@@ -51,14 +51,6 @@ import { verifyStagedRuntime } from './staged-runtime-check.ts'
 import type { ShellArguments, ShellCommand, ShellHandshake, ShellStatus } from './shell-types.ts'
 import { createReleaseChannel } from './release-channel.ts'
 import { FEEDBACK_MESSAGE_MAX, sendFeedbackMail, type FeedbackSubmission } from './feedback-mail.ts'
-
-/**
- * Product whose launch provisions the scientific runtime ladder.
- *
- * Named once here because two places need to agree: the brand the installer carries and the set of
- * runtimes a first launch downloads.
- */
-const SCIENCE_PRODUCT = 'HarScience'
 
 /** Delay after the workspace opens before the launch's automatic update check runs. */
 const AUTOMATIC_UPDATE_CHECK_MS = 10_000
@@ -267,16 +259,16 @@ function describeUpdateFailure(message: string): string {
  */
 function adoptHome(log: (text: string) => void, resourceDir?: string): string {
   // An explicit variable is the user's own instruction and is never overridden here.
-  if (process.env[HARNESS_CN_HOME_ENV]?.trim() === undefined || process.env[HARNESS_CN_HOME_ENV]?.trim() === '') {
+  if (process.env[HARSCIENCE_HOME_ENV]?.trim() === undefined || process.env[HARSCIENCE_HOME_ENV]?.trim() === '') {
     const installed = resourceDir === undefined ? undefined : join(resourceDir, '..', 'data')
     if (installed !== undefined && existsSync(installed)) {
-      process.env[HARNESS_CN_HOME_ENV] = resolve(installed)
+      process.env[HARSCIENCE_HOME_ENV] = resolve(installed)
       log(`home: using the installation data directory ${resolve(installed)}`)
     }
   }
   // The Rust shell marks an installed launch, so the sidecar makes the same choice the Electron
   // main makes: an inherited `DSH_HOME` is the other desktop product's and is not adopted here.
-  const home = adoptHarnessCnHome(process.env, { packaged: process.env.HARNESS_CN_PACKAGED === '1' })
+  const home = adoptHarScienceHome(process.env, { packaged: process.env.HARSCIENCE_PACKAGED === '1' })
   for (const line of describeHomeMigration(migrateLegacyHarnessHome({ home }))) log(line)
   return home
 }
@@ -431,7 +423,7 @@ async function main(): Promise<void> {
   // environment of the Host that loads them, and `dsh-chem-ui` shells out to `python3` by name.
   // The directories may still be empty on the very first launch — PATH entries are resolved when
   // the panel actually spawns, by which time the provisioning below has finished.
-  if (PRODUCT_NAME === SCIENCE_PRODUCT) adoptRuntimePath(home)
+  adoptRuntimePath(home)
 
   // The chemistry panel hosts Ketcher in an iframe and reads the structure back out of it, which
   // same-origin rules only allow when the editor is served by us. An offline install has no other
@@ -898,7 +890,6 @@ async function main(): Promise<void> {
         log: logShell,
       })
       logShell(`REA bundle: ${reaState}`)
-      if (PRODUCT_NAME !== SCIENCE_PRODUCT) return
       // The science panels import `chemcore` and `rdkit` from the provisioned interpreter.
       provisionPythonExtras({
         home,
@@ -906,24 +897,21 @@ async function main(): Promise<void> {
         log: logShell,
       })
     }
-    // The science product brings Python, MinGW, and R, and each is hundreds of megabytes: starting
-    // them here keeps the download behind the workspace instead of in front of it, and the launch
-    // only records the decision. The office product ships none of them, so it never reaches this.
-    if (PRODUCT_NAME === SCIENCE_PRODUCT) {
-      for (const state of provisionRuntimes({ home, log: logShell })) logShell(`runtimes: ${state}`)
-      // Plugins spawn `python` / `python3` / `g++` by bare name, so the provisioned trees have to be
-      // on PATH before the Host spawns. A first launch has nothing on disk yet, hence the poll.
-      const adopt = (): number => {
-        const added = adoptRuntimePath(home)
-        if (added.length > 0) logShell(`runtimes: PATH += ${added.join('; ')}`)
-        return added.length
-      }
-      if (adopt() === 0) {
-        const timer = setInterval(() => {
-          if (adopt() > 0) clearInterval(timer)
-        }, 20_000)
-        setTimeout(() => clearInterval(timer), 30 * 60_000).unref()
-      }
+    // Python, MinGW, and R are hundreds of megabytes each: starting them here keeps the download
+    // behind the workspace instead of in front of it, and the launch only records the decision.
+    for (const state of provisionRuntimes({ home, log: logShell })) logShell(`runtimes: ${state}`)
+    // Plugins spawn `python` / `python3` / `g++` by bare name, so the provisioned trees have to be
+    // on PATH before the Host spawns. A first launch has nothing on disk yet, hence the poll.
+    const adopt = (): number => {
+      const added = adoptRuntimePath(home)
+      if (added.length > 0) logShell(`runtimes: PATH += ${added.join('; ')}`)
+      return added.length
+    }
+    if (adopt() === 0) {
+      const timer = setInterval(() => {
+        if (adopt() > 0) clearInterval(timer)
+      }, 20_000)
+      setTimeout(() => clearInterval(timer), 30 * 60_000).unref()
     }
     // Starting the Host is the one step with no denominator: dsh reports that it is ready, and
     // nothing in between counts anything, so this shows how long it has been running instead of a

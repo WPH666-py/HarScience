@@ -1,7 +1,7 @@
-# Build the Harness-CN Windows x64 installer for the Tauri shell.
+# Build the HarScience Windows x64 installer for the Tauri shell.
 #
-#   powershell -File build-harness-cn-tauri.ps1                 # full build
-#   powershell -File build-harness-cn-tauri.ps1 -SkipPrepare    # resources are already staged
+#   powershell -File build-harscience-tauri.ps1                 # full build
+#   powershell -File build-harscience-tauri.ps1 -SkipPrepare    # resources are already staged
 #
 # The two halves of this build belong to different packages, and the order between them matters:
 #
@@ -16,11 +16,6 @@
 [CmdletBinding()]
 param(
   [switch]$SkipPrepare,
-  # Product to build: `harness-cn` keeps the office identity, `harscience` selects the science
-  # brand overlay, the science plugin set, and the runtime ladder. The two products differ only in
-  # configuration and bundled plugins, so one tree builds both.
-  [ValidateSet('harness-cn', 'harscience')]
-  [string]$Brand = 'harness-cn',
   # Commit the Client bundle reports as its build identity. A tree without `.git`
   # cannot answer `git rev-parse HEAD`, which the official profile requires, so
   # the identity arrives here instead: the argument, then the environment, then
@@ -36,9 +31,8 @@ $ArtifactsDir = Join-Path $TauriRoot 'target\release\bundle\nsis'
 $MsiDir       = Join-Path $TauriRoot 'target\release\bundle\msi'
 $WixDir       = Join-Path $TauriRoot 'target\release\wix\x64'
 $LogFile      = Join-Path $RepoRoot 'build-tauri.log'
-$IconPath     = Join-Path $RepoRoot 'Harness.ico'
+$IconPath     = Join-Path $RepoRoot 'apps\desktop-shell\src-tauri\icons\harscience.ico'
 $PortableGit  = 'D:\projects-py\git-portable\cmd\git.exe'
-$SiblingRepo  = Join-Path (Split-Path (Split-Path $RepoRoot -Parent) -Parent) 'harness-0.1.5-rc.1'
 
 # Start from an empty log. The recovery check at the end reads this file to decide whether a
 # non-zero exit still produced its installer, and a message left by an earlier run would let a
@@ -185,22 +179,11 @@ function Repair-Msi([string]$Version) {
 
 # --- Release identity and packaging environment ------------------------------
 #
-# The fork's own application identity. `DSH_DESKTOP_UNSIGNED=1` selects the unsigned path that
+# HarScience's own application identity. `DSH_DESKTOP_UNSIGNED=1` selects the unsigned path that
 # skips the EV certificate, the SafeNet token, and the updater origin; upstream 0.1.5-rc.1 has no
 # unsigned mode of its own, so this fork adds one and a build needs no signing material.
-if ($Brand -eq 'harscience') {
-  # The Tauri identifier and product name come from src-tauri/tauri.harscience.conf.json, which
-  # tauri-build.mjs merges through `--config`; these variables are what the Rust shell and the
-  # sidecar read, so all three have to name the same product.
-  $env:HARNESS_CN_BRAND = 'harscience'
-  $env:HARNESS_CN_PRODUCT = 'HarScience'
-  $env:DSH_DESKTOP_APP_ID = 'com.harscience.desktop'
-} else {
-  $env:HARNESS_CN_BRAND = ''
-  $env:HARNESS_CN_PRODUCT = 'Harness-CN'
-  $env:DSH_DESKTOP_APP_ID = 'com.harnesscn.desktop'
-}
-$ProductName = $env:HARNESS_CN_PRODUCT
+$env:DSH_DESKTOP_APP_ID = 'com.harscience.desktop'
+$ProductName = 'HarScience'
 $env:DSH_DESKTOP_UNSIGNED = '1'
 
 # --- Build environment the pipeline cannot infer -----------------------------
@@ -219,11 +202,11 @@ $env:DSH_DESKTOP_UNSIGNED = '1'
 $planned = (Get-Content -LiteralPath (Join-Path $RepoRoot 'package.json') -Raw | ConvertFrom-Json).version
 
 if (-not $CommitHash) { $CommitHash = $env:DSH_CLIENT_COMMIT_HASH }
-if (-not $CommitHash -and (Test-Path -LiteralPath $PortableGit) -and (Test-Path -LiteralPath (Join-Path $SiblingRepo '.git'))) {
-  $CommitHash = (& $PortableGit -C $SiblingRepo rev-parse HEAD).Trim()
+if (-not $CommitHash -and (Test-Path -LiteralPath $PortableGit) -and (Test-Path -LiteralPath (Join-Path $RepoRoot '.git'))) {
+  $CommitHash = (& $PortableGit -C $RepoRoot rev-parse HEAD).Trim()
 }
 if (-not $CommitHash -or $CommitHash -notmatch '^[0-9a-fA-F]{7,40}$') {
-  throw 'No usable commit identity: pass -CommitHash <sha>, set DSH_CLIENT_COMMIT_HASH, or keep the sibling checkout with its .git in place.'
+  throw 'No usable commit identity: pass -CommitHash <sha>, set DSH_CLIENT_COMMIT_HASH, or keep this checkout with its .git in place.'
 }
 $env:DSH_CLIENT_COMMIT_HASH = $CommitHash
 $env:DSH_CLIENT_VERSION = $planned
@@ -304,9 +287,9 @@ if (Test-Path $ArtifactsDir) {
     Format-Table -AutoSize
   Write-Host "Artifacts: $ArtifactsDir"
   Write-Host ''
-  Write-Host 'The installer carries a Harness-CN Authenticode signature whenever a code-signing'
-  Write-Host 'certificate is present in the current user store (HARNESS_CN_SIGN_THUMBPRINT or'
-  Write-Host 'HARNESS_CN_SIGN_SUBJECT); otherwise it is unsigned and SmartScreen warns on first run.'
+  Write-Host 'The installer carries a HarScience Authenticode signature whenever a code-signing'
+  Write-Host 'certificate is present in the current user store (HARSCIENCE_SIGN_THUMBPRINT or'
+  Write-Host 'HARSCIENCE_SIGN_SUBJECT); otherwise it is unsigned and SmartScreen warns on first run.'
 } else {
   Write-Warning "Expected artifact directory was not created: $ArtifactsDir"
 }

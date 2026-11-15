@@ -15,7 +15,7 @@ import {
 } from 'electron'
 import { resolveDesktopPaths } from './paths.ts'
 import { provisionReaBundle } from './rea-bundle.ts'
-import { adoptHarnessCnHome, describeHomeMigration, migrateLegacyHarnessHome } from './product-home.ts'
+import { adoptHarScienceHome, describeHomeMigration, migrateLegacyHarnessHome } from './product-home.ts'
 import {
   describeDesktopRecovery,
   DesktopProjectManager,
@@ -194,9 +194,9 @@ async function main(): Promise<void> {
   // The home decides where the profile, the package store, and the Host's sessions, storages,
   // attachments, and credentials live, so it is adopted before any desktop path is resolved.
   // A packaged launch ignores an inherited `DSH_HOME` so the other desktop product's environment
-  // cannot point this one at a home it does not own; `HARNESS_CN_HOME` is the variable that moves
+  // cannot point this one at a home it does not own; `HARSCIENCE_HOME` is the variable that moves
   // this product's home instead.
-  const home = adoptHarnessCnHome(process.env, { packaged: app.isPackaged })
+  const home = adoptHarScienceHome(process.env, { packaged: app.isPackaged })
   for (const line of describeHomeMigration(migrateLegacyHarnessHome({ home }))) logShell(line)
   const paths = resolveDesktopPaths(home)
   const development = developmentProject()

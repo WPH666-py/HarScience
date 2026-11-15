@@ -1,6 +1,6 @@
-# Harness-CN
+# HarScience
 
-**面向 Windows 的 DeepSeek Harness 桌面发行版** —— 把"全插件 Cordis agent harness"打成一个双击即用的安装包，内置 Node、pnpm 和整棵插件树，**首次启动不需要联网安装任何依赖**。
+**面向科研与工程的 Windows DeepSeek Harness 桌面版** —— 把"全插件 Cordis agent harness"打成一个双击即用的安装包，内置 Node、pnpm 和整棵插件树，**首次启动不需要联网安装任何依赖**。
 
 > 本仓库是 [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) `0.1.5-rc.1` 的第三方发行分支，**非官方发行版**。上游项目与本分支均为 MIT 许可；详见文末「许可证与致谢」。
 
@@ -70,15 +70,15 @@ Harness-CN 做的事情只有一件：**把这一整套东西做成一个 Window
 
 ```powershell
 # 前置：Windows x64、Node 22.19+ 或 24+、git、Rust 工具链（Tauri 外壳用）、可选的真实 Python（编译原生模块用）
-pwsh -File build-harness-cn-tauri.ps1            # 含 pnpm install 与资源准备
-pwsh -File build-harness-cn-tauri.ps1 -SkipPrepare
+pwsh -File build-harscience-tauri.ps1            # 含 pnpm install 与资源准备
+pwsh -File build-harscience-tauri.ps1 -SkipPrepare
 ```
 
 脚本分两步，顺序不能换：先让 `@deepseek-ai/dsh-desktop` 准备好两个外壳共用的载荷（`build:official` → `release:pack` → `prepare:runtime` → `prepare:packages` → `prepare:seed`），再让 `@deepseek-ai/dsh-desktop-shell` 打包 Node sidecar、把运行时与种子挂进 `src-tauri/resources`，最后跑 `tauri build`。产物在：
 
 ```
-harness-0.1.5-rc.1/apps/desktop-shell/src-tauri/target/release/bundle/nsis/
-  └── Harness-CN_0.1.5-rc.3_x64-setup.exe    # 安装包
+apps/desktop-shell/src-tauri/target/release/bundle/nsis/
+  └── HarScience_<版本>_x64-setup.exe        # 安装包
 ```
 
 构建要点：原生模块（`node-pty`、`koffi`、`fs-ext`）在构建机上编译或取预编译产物，**使用者的机器上不需要编译器**；`apps/desktop/.desktop-build` 与 `apps/desktop-shell/src-tauri/{resources,target}` 都是构建产物目录，不要提交。
@@ -93,7 +93,7 @@ packages/              上游的 Cordis 插件包（core/api/client/fs/llm/sessi
 vendor/                上游 vendored 的 Cordis 源码
 python/ native/        Python SDK 与原生扩展
 scripts/ docs/         构建与文档
-build-harness-cn-tauri.ps1   本分支的打包入口
+build-harscience-tauri.ps1   本分支的打包入口
 ```
 
 ## 常见问题

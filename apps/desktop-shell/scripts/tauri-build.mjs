@@ -4,15 +4,15 @@
  * so a signed installer always embeds a signed `harness-cn.exe`.
  *
  * Certificate resolution, in order:
- *   1. `HARNESS_CN_SIGN_THUMBPRINT` — 40-hex thumbprint, used verbatim.
- *   2. `HARNESS_CN_SIGN_SUBJECT` (default `CN=水哥`) — subject match in `Cert:\CurrentUser\My`.
+ *   1. `HARSCIENCE_SIGN_THUMBPRINT` — 40-hex thumbprint, used verbatim.
+ *   2. `HARSCIENCE_SIGN_SUBJECT` (default `CN=水哥`) — subject match in `Cert:\CurrentUser\My`.
  *   3. The only certificate in that store with a private key and the code-signing usage.
  *
  * The lookup script is written to a temporary `.ps1` and run with `-File` so the subject survives
  * the command line regardless of the console code page. No certificate means an unsigned build,
  * logged and never fatal, so machines without the certificate still produce installers.
  *
- * `HARNESS_CN_SIGN_TIMESTAMP_URL` overrides the RFC 3161 timestamp authority; an empty value
+ * `HARSCIENCE_SIGN_TIMESTAMP_URL` overrides the RFC 3161 timestamp authority; an empty value
  * disables timestamping for offline builds, which shortens the signature's usable lifetime.
  */
 import { spawnSync } from 'node:child_process';
@@ -75,10 +75,10 @@ function inventory(subject) {
 
 /** Resolves the signing certificate, preferring an explicit thumbprint over a store lookup. */
 function resolveCertificate() {
-  const explicit = process.env.HARNESS_CN_SIGN_THUMBPRINT?.trim();
-  if (explicit) return { thumbprint: explicit, source: 'HARNESS_CN_SIGN_THUMBPRINT' };
+  const explicit = process.env.HARSCIENCE_SIGN_THUMBPRINT?.trim();
+  if (explicit) return { thumbprint: explicit, source: 'HARSCIENCE_SIGN_THUMBPRINT' };
 
-  const subject = process.env.HARNESS_CN_SIGN_SUBJECT?.trim() || DEFAULT_SUBJECT;
+  const subject = process.env.HARSCIENCE_SIGN_SUBJECT?.trim() || DEFAULT_SUBJECT;
   const matched = inventory(subject);
   const exact = matched.find((certificate) => certificate.subject.trim() === subject) ?? matched[0];
   if (exact) return { thumbprint: exact.thumbprint, source: `certificate store (${subject})` };
@@ -90,7 +90,7 @@ function resolveCertificate() {
   if (available.length > 1) {
     console.log(
       `[tauri-build] no certificate matches ${subject}; ${available.length} code-signing certificates exist, ` +
-        'so set HARNESS_CN_SIGN_THUMBPRINT to choose one',
+        'so set HARSCIENCE_SIGN_THUMBPRINT to choose one',
     );
   }
   return undefined;
@@ -105,31 +105,12 @@ function signingWindows() {
   }
   // An empty PowerShell assignment drops the variable, so the documented "empty disables it" only
   // holds for shells that keep it; `none` is the spelling every shell can pass through.
-  const requested = process.env.HARNESS_CN_SIGN_TIMESTAMP_URL;
+  const requested = process.env.HARSCIENCE_SIGN_TIMESTAMP_URL;
   const timestampUrl = requested === 'none' ? '' : requested ?? DEFAULT_TIMESTAMP_URL;
   const windows = { certificateThumbprint: certificate.thumbprint, digestAlgorithm: 'sha256' };
   if (timestampUrl) windows.timestampUrl = timestampUrl;
   console.log(`[tauri-build] signing with ${certificate.thumbprint} from ${certificate.source}`);
   return windows;
-}
-
-/**
- * Reads the brand overlay named by `HARNESS_CN_BRAND`, e.g. `HARNESS_CN_BRAND=harscience` reads
- * `src-tauri/tauri.harscience.conf.json`.
- *
- * One tree ships several products, and everything that distinguishes them — product name, bundle
- * identifier, installer icon, description — is a Tauri configuration value, not code. Keeping the
- * overlay a separate file means the default product's `tauri.conf.json` stays exactly as upstream
- * wrote it, and a branded build cannot silently alter it.
- */
-function brandOverlay() {
-  const brand = process.env.HARNESS_CN_BRAND?.trim();
-  if (!brand) return undefined;
-  const file = join(PACKAGE_ROOT, 'src-tauri', `tauri.${brand}.conf.json`);
-  if (!existsSync(file)) throw new Error(`tauri-build: brand overlay ${file} is missing`);
-  const overlay = JSON.parse(readFileSync(file, 'utf8'));
-  console.log(`[tauri-build] brand overlay ${brand}: ${String(overlay.productName)}`);
-  return overlay;
 }
 
 /**
@@ -140,17 +121,9 @@ function brandOverlay() {
  * installer icon and silently produce an unbranded setup program.
  */
 function configArgs() {
-  const overlay = brandOverlay();
   const windows = signingWindows();
-  if (!overlay && !windows) return [];
-  const config = { ...(overlay ?? {}) };
-  if (windows) {
-    config.bundle = {
-      ...(overlay?.bundle ?? {}),
-      windows: { ...(overlay?.bundle?.windows ?? {}), ...windows },
-    };
-  }
-  return ['--config', JSON.stringify(config)];
+  if (!windows) return [];
+  return ['--config', JSON.stringify({ bundle: { windows } })];
 }
 
 function tauriEntry() {
