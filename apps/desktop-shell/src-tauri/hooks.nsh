@@ -11,7 +11,7 @@
 !macro NSIS_HOOK_PREINSTALL
   ; Everything this release owns and replaces wholesale: the runtime, the seed, the shell pages,
   ; and the sidecar. User data lives under the product's own home and is never touched here.
-  RMDir /r "$INSTDIResources"
+  RMDir /r "$INSTDIR\resources"
 !macroend
 
 ; Building the runtime during setup was removed. It ran the sidecar with `--prebuild`, which on a
