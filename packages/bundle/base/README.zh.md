@@ -51,6 +51,8 @@ kind: "package-bundle"
 
 `subagent` 与 `subagent_fork` 都创建受管理的子任务，并立即返回 child id。使用 `send_message` 可引导活跃子任务，或在完成后继续其对话。[委派工具行为](../../subagent/tool-subagent/README.zh.md)说明了结果交付和后端能力。
 
+`subagent_claude_code` 通过官方 Agent SDK 把一个自包含任务委派给全新的原生 Claude Code 会话。它属于本核心：提供方保持休眠，只在委派时启动平台锁定的运行时，设置与身份验证仍由 Claude Code 管理。平台载荷缺失会在第一次委派时报错，而不会回退到宿主 `claude` 可执行文件。
+
 内置 `working_directory` 工具改变后续操作使用的目录，已有进程与写权限保持独立。当前目录信息出现在用户上下文中。默认文件编辑使用 `read`、`write` 和 `edit`。`str_replace_editor` 工具仍可显式启用。要将它加入基于 base 的 profile，请在 profile、home 或逐次调用 patch 中添加以下条目：
 
 ```yaml
@@ -110,7 +112,7 @@ patch 在自身上按平台门控两个 shell 栈：`bash-sandbox` 与 `tool-bas
 - [组合包索引](../README.zh.md)——基于本核心构建的表层。
 - [生成组合图](../../../apps/cli/composition.md)——随发行版交付的每个 profile 使用的确切插件集合。
 - [Profile 组合包设计笔记](../../../.agents/notes/implemented/architecture/2026-08-05-profile-plugin-bundles.zh.md)——profile 与组合包的组合设计。
-- [Codex 与 Claude Code 提供方组合包](../../subagent/README.zh.md)——可叠加安装的可选提供方组合包。
+- [Codex 提供方组合包](../../subagent/README.zh.md)——可叠加安装的可选提供方组合包；Claude Code 委派随本核心默认提供。
 
 -----
 

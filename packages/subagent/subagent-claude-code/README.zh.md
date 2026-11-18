@@ -25,7 +25,7 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用本包
 
-当任务需要在父工作区中运行全新的原生 Claude Code 会话时，在 Web 或 Desktop 插件页启用 **Claude Code 子智能体**。
+所有基于 [dsh-base](../../bundle/base/README.zh.md) 的 profile 都默认注册 `subagent_claude_code`；部署上不提供 Claude Code 委派时，在 profile 或 home patch 中关闭该行。对不挂载 base 核心的组合，插件页条目会单独选择本 bundle。
 
 ### 安装 Bundle
 
@@ -33,7 +33,7 @@ kind: "package-bundle"
 
 关闭只会取消选择配置层，保留已安装的包。移除是独立的包操作。启用或关闭会在运行中的 Host 注册或移除该全局工具，正在运行的智能体会在下一次请求时看到变化。
 
-此层只插入 Host 条目，因此任何配置（包括随附的 headless、SDK 和 ACP）都可以选择它。原有仅提供方用法请遵循[升级指南](../../../docs/upgrade-guide/v0.2.1-alpha.1/native-subagent-bundle-tools/guide.zh.md)。
+此层只插入 Host 条目，因此任何配置（包括随附的 headless、SDK 和 ACP）都可以选择它。在基于 base 的 profile 中再选择它会重复 base 层已挂载的行，需先移除 base 行。原有仅提供方用法请遵循[升级指南](../../../docs/upgrade-guide/v0.2.1-alpha.1/native-subagent-bundle-tools/guide.zh.md)。
 
 ### 配置
 

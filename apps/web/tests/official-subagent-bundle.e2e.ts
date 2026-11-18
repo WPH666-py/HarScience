@@ -19,7 +19,6 @@ import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './suppor
 const DIR = fileURLToPath(new URL('../../../snapshots/web/official-subagent-bundle', import.meta.url))
 const FIXTURE = join(DIR, 'session.v4.jsonl')
 const PACKAGE = fileURLToPath(new URL('../../../packages/subagent/subagent-claude-code', import.meta.url))
-const BUNDLE = '@deepseek-ai/dsh-subagent-claude-code'
 const RESPONSE = 'OFFICIAL_SUBAGENT_OK'
 const MODE = webSnapshotMode()
 
@@ -98,11 +97,8 @@ describe.skipIf(MODE === 'record')('web snapshot: Official native subagent bundl
       extraOverlayPath: [fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)), overlay],
       replayFixture: FIXTURE, compareReplaySession: true,
     })
-    expect((await scaffold.ctx.pluginManager.listBundles()).find(bundle => bundle.name === BUNDLE))
-      .toMatchObject({ official: true, availability: 'profile', enabled: false })
-    expect(scaffold.ctx.tools.schemas().some(tool => tool.name === 'subagent_claude_code')).toBe(false)
-    expect(await scaffold.ctx.pluginManager.setBundleEnabled(BUNDLE, true))
-      .toMatchObject({ application: 'applied', changed: true })
+    // The base layer mounts this provider by default, so this scenario exercises the
+    // real SDK path instead of an on-demand bundle install.
     expect(scaffold.ctx.tools.schemas().some(tool => tool.name === 'subagent_claude_code')).toBe(true)
     browser = await chromium.launch()
     page = await newEnglishPage(browser)

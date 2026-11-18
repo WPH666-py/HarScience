@@ -25,7 +25,7 @@ Install this Profile Bundle when a delegated task should run as a fresh, unatten
 <a id="use-this-package"></a>
 ## Use this package
 
-Enable **Claude Code subagent** in the Web or Desktop Plugins page when a task needs a fresh native Claude Code session in the parent workspace.
+Every profile built on [dsh-base](../../bundle/base/README.md) registers `subagent_claude_code` by default; switch the row off in a profile or home patch when a deployment must not offer Claude Code delegation. The Plugins page entry selects this bundle on its own for a composition that does not mount the base core.
 
 ### Installing the Bundle
 
@@ -33,7 +33,7 @@ The Official entry is visible offline. Enabling it installs the [target for the 
 
 Switching Off deselects the layer and leaves the package installed. Remove is a separate package operation. Enabling or switching Off registers or removes the global tool in the running Host, so live Agents see the change on their next request.
 
-The layer inserts Host rows only, so any profile can select it, including the shipped headless, SDK, and ACP profiles. Existing provider-only consumers follow the [upgrade guide](../../../docs/upgrade-guide/v0.2.1-alpha.1/native-subagent-bundle-tools/guide.md).
+The layer inserts Host rows only, so any profile can select it, including the shipped headless, SDK, and ACP profiles. Selecting it in a base-backed profile duplicates rows the base layer already mounts, so remove the base rows first. Existing provider-only consumers follow the [upgrade guide](../../../docs/upgrade-guide/v0.2.1-alpha.1/native-subagent-bundle-tools/guide.md).
 
 ### Configuration
 

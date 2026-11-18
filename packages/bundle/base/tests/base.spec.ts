@@ -40,12 +40,18 @@ describe('dsh-base bundle', () => {
       config: { root: [] },
     })
     expect(rows.filter(row => row.id === 'subagent-codex')).toHaveLength(0)
-    expect(rows.filter(row => row.id === 'subagent-claude-code')).toHaveLength(0)
+    // Claude Code delegation is a default capability of the base layer; Codex stays opt-in.
+    expect(rows.find(row => row.id === 'subagent-claude-code')).toBeDefined()
+    expect(rows.find(row => row.id === 'tool-subagent-claude-code')?.config).toEqual({
+      provider: 'claude-code',
+      toolName: 'subagent_claude_code',
+      maxDepth: 'provider-managed',
+    })
     expect(rows.find(row => row.id === 'web')?.config).toMatchObject({ fetchProvider: 'http' })
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()
     expect(rows.find(row => row.id === 'tool-web')?.config).toMatchObject({ fetch: true })
     expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-subagent-codex')
-    expect(manifest.dependencies).not.toHaveProperty('@deepseek-ai/dsh-subagent-claude-code')
+    expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-subagent-claude-code')
     expect(manifest.dependencies).toHaveProperty('@deepseek-ai/dsh-web-fetch-http')
   })
 

@@ -51,6 +51,8 @@ Out of the box, every profile built on this core provides: a DeepSeek model conn
 
 Both `subagent` and `subagent_fork` create managed children and return a child id immediately. Use `send_message` to steer active children or continue their conversations after completion. [Delegation-tool behavior](../../subagent/tool-subagent/README.md) describes result delivery and backend capabilities.
 
+`subagent_claude_code` delegates one self-contained task to a fresh native Claude Code session through the official Agent SDK. It is part of this core: the provider ships dormant, starts its platform-locked runtime only on delegation, and leaves settings and authentication to Claude Code. A missing platform payload fails at that first query instead of falling back to a host `claude` executable.
+
 The built-in `working_directory` tool changes the directory for subsequent operations while existing processes and write permissions remain independent. Current directory information appears in user context. Default file editing uses `read`, `write`, and `edit`. The `str_replace_editor` tool remains available as an explicit opt-in. To add it to a base-backed profile, put this entry in the profile, home, or invocation patch:
 
 ```yaml
@@ -110,7 +112,7 @@ Read these pages when you want to go deeper into profiles, the surfaces built on
 - [Bundle package map](../README.md) — the surfaces built on this core.
 - [Generated composition graph](../../../apps/cli/composition.md) — the exact plugin set each shipped profile uses.
 - [Profile plugin bundles note](../../../.agents/notes/implemented/architecture/2026-08-05-profile-plugin-bundles.md) — the profile and bundle composition design.
-- [Codex and Claude Code provider bundles](../../subagent/README.md) — optional provider bundles you can install on top.
+- [Codex provider bundle](../../subagent/README.md) — an optional provider bundle you can install on top; Claude Code delegation ships in this core.
 
 -----
 
