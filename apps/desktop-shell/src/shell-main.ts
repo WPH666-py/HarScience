@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { spawn } from 'node:child_process'
+import { hideComposerGitPill } from '../../desktop/src/profile-defaults.ts'
 import { DesktopHostProcess } from '../../desktop/src/host-process.ts'
 import { DesktopLogBuffer, type DesktopLogSnapshot } from '../../desktop/src/log-buffer.ts'
 import { resolveDesktopLocale, type DesktopMessages } from '../../desktop/src/locale.ts'
@@ -475,6 +476,8 @@ async function main(): Promise<void> {
 
   /** Start the Host from one project directory, sharing this process's run log. */
   const startHost = async (projectDir: string): Promise<DesktopHostProcess> => {
+    // The profile keeps the Git panel; the input box does not repeat its branch on every session.
+    hideComposerGitPill(projectDir, logShell)
     const next = new DesktopHostProcess(options.node, projectDir, undefined, logs, false, compileCacheDir)
     // A Host that ends on its own leaves every request answering "host is unavailable" — the file
     // tree, the history, the server list, all of it — until a Host runs again. Restart it in place:
@@ -797,162 +800,162 @@ async function main(): Promise<void> {
     // The offline package is obtained before anything can be installed from it. A first launch on
     // a normal installation fetches it once; every later launch finds it where it was left, and an
     // offline installer ships it beside the runtime so nothing is fetched at all.
-    const seed = await ensureSeedPackage({
-      version: options.version,
-      resourceDir: options.resourceDir,
-      cacheRoot: join(paths.root, 'seed'),
-      onProgress: (note, fraction, step) => {
+      const seed = await ensureSeedPackage({
+        version: options.version,
+        resourceDir: options.resourceDir,
+        cacheRoot: join(paths.root, 'seed'),
+        onProgress: (note, fraction, step) => {
         // The status type keeps `step` and `stepProgress` absent rather than undefined, so a
         // message that has no step to name carries no step key at all.
-        publishStatus({
-          phase: 'starting',
-          // The fetch owns the first tenth of the bar; the install that follows owns the rest.
-          progress: fraction === undefined ? status.progress : 0.05 + fraction * 0.09,
-          version: options.version,
-          note,
-          ...(step === undefined ? {} : { step }),
-          ...(fraction === undefined ? {} : { stepProgress: fraction }),
-        })
-      },
-    })
-    logShell(`offline package: ${seed.origin} at ${seed.directory}`)
-    publishStatus({ phase: 'starting', progress: 0.15, version: options.version })
-    logShell('checking the desktop runtime against the bundled release')
-    const launchVerifiedPath = join(paths.root, 'launch-verified.json')
-    const seedIntegrityPath = join(seed.directory, 'integrity.json')
-    let verifiedHit = false
-    try {
-      const integrity = statSync(seedIntegrityPath)
-      verifiedHit = verdictMatches(
-        JSON.parse(readFileSync(launchVerifiedPath, 'utf8')),
-        options.version,
-        integrity.mtimeMs,
-        integrity.size,
-        JSON.parse(readFileSync(
-          join(paths.profile, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'package.json'),
-          'utf8',
-        )),
-      )
-    } catch (error) {
-      // An absent or unreadable record only means the launch pays for the check again.
-      logShell(`launch record: ${errorOf(error, 'launch record').message}`)
-    }
-    if (verifiedHit) logShell('launch verified on a previous launch; skipping the rebuild check')
-    const activated = verifiedHit ? false : await manager.applyRelease(seed.directory, options.version, {
-      ...hooks,
-      // A tree built from a verified seed is checked for completeness rather than booted: the boot
-      // would cost about fifty seconds of every first launch and every upgrade, and the only thing
-      // it adds over this is proof that a composition applies — which cannot have changed, because
-      // no package in this tree is new. Plugin changes still take the boot.
-      healthCheck: async (projectDir) => {
-        const report = await verifyStagedRuntime({
-          projectDir,
-          node: options.node,
-          onProgress: (fraction) => {
-            publishStatus({ ...status, step: '检查运行时完整性', stepProgress: fraction })
-          },
-        })
-        logShell(
-          `staged runtime verified: ${String(report.files)} files,`
-          + ` native modules [${report.nativeModules.join(', ')}]`,
-        )
-      },
-      beforeActivate: async () => {},
-      afterActivate: async () => {},
-    })
-    if (!verifiedHit) {
+          publishStatus({
+            phase: 'starting',
+            // The fetch owns the first tenth of the bar; the install that follows owns the rest.
+            progress: fraction === undefined ? status.progress : 0.05 + fraction * 0.09,
+            version: options.version,
+            note,
+            ...(step === undefined ? {} : { step }),
+            ...(fraction === undefined ? {} : { stepProgress: fraction }),
+          })
+        },
+      })
+      logShell(`offline package: ${seed.origin} at ${seed.directory}`)
+      publishStatus({ phase: 'starting', progress: 0.15, version: options.version })
+      logShell('checking the desktop runtime against the bundled release')
+      const launchVerifiedPath = join(paths.root, 'launch-verified.json')
+      const seedIntegrityPath = join(seed.directory, 'integrity.json')
+      let verifiedHit = false
       try {
         const integrity = statSync(seedIntegrityPath)
-        writeFileSync(launchVerifiedPath, JSON.stringify({
-          schemaVersion: 1,
-          version: options.version,
-          seedMtimeMs: integrity.mtimeMs,
-          seedSize: integrity.size,
-          recordedAt: new Date().toISOString(),
-        }))
+        verifiedHit = verdictMatches(
+          JSON.parse(readFileSync(launchVerifiedPath, 'utf8')),
+          options.version,
+          integrity.mtimeMs,
+          integrity.size,
+          JSON.parse(readFileSync(
+            join(paths.profile, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'package.json'),
+            'utf8',
+          )),
+        )
       } catch (error) {
-        // A verdict that cannot be written only costs the next launch the check again.
+      // An absent or unreadable record only means the launch pays for the check again.
         logShell(`launch record: ${errorOf(error, 'launch record').message}`)
       }
-    }
-    logShell(activated
-      ? 'desktop runtime installed from the bundled seed'
-      : 'desktop runtime already matches the bundled release')
-    // The REA setup and the Python extras are downloads and interpreter probes that never gate the
-    // workspace: both are idempotent and resume from their own cache, and their child processes
-    // compete with the Host for the same cold files when they start first. They wait for ready.
-    const provisionAfterReady = (): void => {
-      const reaState = provisionReaBundle({
-        node: options.node,
-        profile: paths.profile,
-        plugins: paths.plugins,
-        home,
-        log: logShell,
+      if (verifiedHit) logShell('launch verified on a previous launch; skipping the rebuild check')
+      const activated = verifiedHit ? false : await manager.applyRelease(seed.directory, options.version, {
+        ...hooks,
+        // A tree built from a verified seed is checked for completeness rather than booted: the boot
+        // would cost about fifty seconds of every first launch and every upgrade, and the only thing
+        // it adds over this is proof that a composition applies — which cannot have changed, because
+        // no package in this tree is new. Plugin changes still take the boot.
+        healthCheck: async (projectDir) => {
+          const report = await verifyStagedRuntime({
+            projectDir,
+            node: options.node,
+            onProgress: (fraction) => {
+              publishStatus({ ...status, step: '检查运行时完整性', stepProgress: fraction })
+            },
+          })
+          logShell(
+            `staged runtime verified: ${String(report.files)} files,`
+          + ` native modules [${report.nativeModules.join(', ')}]`,
+          )
+        },
+        beforeActivate: async () => {},
+        afterActivate: async () => {},
       })
-      logShell(`REA bundle: ${reaState}`)
-      // The science panels import `chemcore` and `rdkit` from the provisioned interpreter.
-      provisionPythonExtras({
-        home,
-        wheelhouse: join(options.resourceDir, 'science', 'wheelhouse'),
-        log: logShell,
-      })
-    }
-    // Python, MinGW, and R are hundreds of megabytes each: starting them here keeps the download
-    // behind the workspace instead of in front of it, and the launch only records the decision.
-    for (const state of provisionRuntimes({ home, log: logShell })) logShell(`runtimes: ${state}`)
-    // Plugins spawn `python` / `python3` / `g++` by bare name, so the provisioned trees have to be
-    // on PATH before the Host spawns. A first launch has nothing on disk yet, hence the poll.
-    const adopt = (): number => {
-      const added = adoptRuntimePath(home)
-      if (added.length > 0) logShell(`runtimes: PATH += ${added.join('; ')}`)
-      return added.length
-    }
-    if (adopt() === 0) {
-      const timer = setInterval(() => {
-        if (adopt() > 0) clearInterval(timer)
-      }, 20_000)
-      setTimeout(() => clearInterval(timer), 30 * 60_000).unref()
-    }
-    // Starting the Host is the one step with no denominator: dsh reports that it is ready, and
-    // nothing in between counts anything, so this shows how long it has been running instead of a
-    // percentage that would have to be invented. Silence is what a stuck launch looks like.
-    publishStatus({
-      phase: 'starting',
-      progress: 0.95,
-      version: options.version,
-      step: '启动工作区',
-      note: '正在启动工作区…',
-    })
-    const hostStartedAt = Date.now()
-    const hostTicker = setInterval(() => {
+      if (!verifiedHit) {
+        try {
+          const integrity = statSync(seedIntegrityPath)
+          writeFileSync(launchVerifiedPath, JSON.stringify({
+            schemaVersion: 1,
+            version: options.version,
+            seedMtimeMs: integrity.mtimeMs,
+            seedSize: integrity.size,
+            recordedAt: new Date().toISOString(),
+          }))
+        } catch (error) {
+        // A verdict that cannot be written only costs the next launch the check again.
+          logShell(`launch record: ${errorOf(error, 'launch record').message}`)
+        }
+      }
+      logShell(activated
+        ? 'desktop runtime installed from the bundled seed'
+        : 'desktop runtime already matches the bundled release')
+      // The REA setup and the Python extras are downloads and interpreter probes that never gate the
+      // workspace: both are idempotent and resume from their own cache, and their child processes
+      // compete with the Host for the same cold files when they start first. They wait for ready.
+      const provisionAfterReady = (): void => {
+        const reaState = provisionReaBundle({
+          node: options.node,
+          profile: paths.profile,
+          plugins: paths.plugins,
+          home,
+          log: logShell,
+        })
+        logShell(`REA bundle: ${reaState}`)
+        // The science panels import `chemcore` and `rdkit` from the provisioned interpreter.
+        provisionPythonExtras({
+          home,
+          wheelhouse: join(options.resourceDir, 'science', 'wheelhouse'),
+          log: logShell,
+        })
+      }
+      // Python, MinGW, and R are hundreds of megabytes each: starting them here keeps the download
+      // behind the workspace instead of in front of it, and the launch only records the decision.
+      for (const state of provisionRuntimes({ home, log: logShell })) logShell(`runtimes: ${state}`)
+      // Plugins spawn `python` / `python3` / `g++` by bare name, so the provisioned trees have to be
+      // on PATH before the Host spawns. A first launch has nothing on disk yet, hence the poll.
+      const adopt = (): number => {
+        const added = adoptRuntimePath(home)
+        if (added.length > 0) logShell(`runtimes: PATH += ${added.join('; ')}`)
+        return added.length
+      }
+      if (adopt() === 0) {
+        const timer = setInterval(() => {
+          if (adopt() > 0) clearInterval(timer)
+        }, 20_000)
+        setTimeout(() => clearInterval(timer), 30 * 60_000).unref()
+      }
+      // Starting the Host is the one step with no denominator: dsh reports that it is ready, and
+      // nothing in between counts anything, so this shows how long it has been running instead of a
+      // percentage that would have to be invented. Silence is what a stuck launch looks like.
       publishStatus({
-        ...status,
-        note: `正在启动工作区… 已等待 ${String(Math.round((Date.now() - hostStartedAt) / 1000))} 秒`,
+        phase: 'starting',
+        progress: 0.95,
+        version: options.version,
+        step: '启动工作区',
+        note: '正在启动工作区…',
       })
-    }, 1000)
-    try {
-      host = await startHost(paths.profile)
-    } finally {
-      clearInterval(hostTicker)
-    }
-    publishStatus({ phase: 'ready', progress: 1, version: options.version })
+      const hostStartedAt = Date.now()
+      const hostTicker = setInterval(() => {
+        publishStatus({
+          ...status,
+          note: `正在启动工作区… 已等待 ${String(Math.round((Date.now() - hostStartedAt) / 1000))} 秒`,
+        })
+      }, 1000)
+      try {
+        host = await startHost(paths.profile)
+      } finally {
+        clearInterval(hostTicker)
+      }
+      publishStatus({ phase: 'ready', progress: 1, version: options.version })
 
-    // A missing key no longer gates the first window. The workspace signs in to the DeepSeek
-    // account (Settings → Account, or the model step's sign-in dialog) and that sign-in provisions
-    // the key, so the shell reports the credential state in the log and opens straight into the
-    // application instead of stacking a separate 「绑定 DeepSeek 密钥」 window over it.
-    try {
-      const keyStatus = await describeApiKey(host)
-      logShell(keyStatus.configured
-        ? `DeepSeek API key is configured${keyStatus.source === undefined ? '' : ` from ${keyStatus.source}`}`
-        : 'DeepSeek API key is not configured; sign-in is offered inside the workspace')
-    } catch (error) {
+      // A missing key no longer gates the first window. The workspace signs in to the DeepSeek
+      // account (Settings → Account, or the model step's sign-in dialog) and that sign-in provisions
+      // the key, so the shell reports the credential state in the log and opens straight into the
+      // application instead of stacking a separate 「绑定 DeepSeek 密钥」 window over it.
+      try {
+        const keyStatus = await describeApiKey(host)
+        logShell(keyStatus.configured
+          ? `DeepSeek API key is configured${keyStatus.source === undefined ? '' : ` from ${keyStatus.source}`}`
+          : 'DeepSeek API key is not configured; sign-in is offered inside the workspace')
+      } catch (error) {
       // A credential service this shell cannot reach must not decide whether the application
       // opens: the user keeps a working shell and can bind the key from the menu.
-      logShell(`credential check failed; skipping the binding gate: ${errorOf(error, 'credential check failed').message}`)
-    }
-    handshake({ type: 'ready', port: running.port, shellPort: running.shellPort, needsApiKey: false })
-    setTimeout(provisionAfterReady, 0)
+        logShell(`credential check failed; skipping the binding gate: ${errorOf(error, 'credential check failed').message}`)
+      }
+      handshake({ type: 'ready', port: running.port, shellPort: running.shellPort, needsApiKey: false })
+      setTimeout(provisionAfterReady, 0)
     }
 
     /**
