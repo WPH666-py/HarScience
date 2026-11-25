@@ -1,68 +1,104 @@
-const toggle = document.querySelector('#toggle')
-const state = document.querySelector('#state')
-const panel = document.querySelector('#panel')
-const linkInput = document.querySelector('#link')
-const qrImage = document.querySelector('#qr')
-const hint = document.querySelector('#hint')
-const foot = document.querySelector('#foot')
+/**
+ * 移动访问窗口：微信扫码登录，外加最常用的三个动作。
+ *
+ * 页面由 shell 提供，`/wechat/*` 属于 Host，经同源的 Host 代理转发过去，所以这里用相对路径请求，
+ * 不受跨域限制。插件没装时 Host 返回 404，这里换成一条可操作的提示，而不是留一张错误页。
+ */
+const main = document.querySelector('main')
+const box = document.getElementById('frame-box')
+const frame = document.getElementById('frame')
+const missing = document.getElementById('missing')
+const controls = document.getElementById('controls')
+const message = document.getElementById('message')
+const cwd = document.getElementById('cwd')
+const timeout = document.getElementById('timeout')
 
-const call = async (path, method = 'GET') => {
-  const response = await fetch(`/shell-api/lan${path}`, { method, credentials: 'same-origin' })
-  if (!response.ok) throw new Error(`shell-api ${path}: ${response.status}`)
-  return await response.json()
+/** 报告一次动作的结果。 */
+function say(text, failed) {
+  message.textContent = text
+  message.dataset.tone = failed === true ? 'error' : 'ok'
 }
 
-const render = (status) => {
-  toggle.checked = status.enabled === true
-  state.textContent = status.enabled ? '已开启' : '已关闭'
-  panel.hidden = status.enabled !== true
-  if (status.enabled && status.link) {
-    linkInput.value = status.link
-    qrImage.src = `/shell-api/lan/qr?ts=${Date.now()}`
-    hint.textContent = '用手机扫描上面的二维码，或把链接发到手机'
-    foot.textContent = `局域网地址 ${status.address}:${status.port}（手机与电脑需在同一个 Wi-Fi）`
-  } else {
-    linkInput.value = ''
-    qrImage.removeAttribute('src')
-    foot.textContent = ''
-  }
+/** 重新载入扫码页，让二维码和状态重新拉一遍。 */
+function reloadFrame() {
+  frame.src = `/wechat/qr?t=${String(Date.now())}`
 }
 
-const fail = (error) => { foot.textContent = `操作失败：${error.message}` }
+/** 调用插件的一个动作接口。 */
+async function call(path, body) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const payload = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(payload.error ?? `HTTP ${String(response.status)}`)
+  if (payload.ok === false) throw new Error(payload.message ?? '操作失败')
+  return payload
+}
 
-toggle.addEventListener('change', async () => {
-  toggle.disabled = true
+async function probe() {
   try {
-    render(await call(toggle.checked ? '/enable' : '/disable', 'POST'))
+    const response = await fetch('/wechat/qr', { method: 'GET', cache: 'no-store' })
+    const type = response.headers.get('content-type') ?? ''
+    return response.ok && type.includes('text/html')
   } catch (error) {
-    toggle.checked = !toggle.checked
-    fail(error)
-  } finally {
-    toggle.disabled = false
+    // 代理还没准备好（Host 刚启动）时按未就绪处理，重试会自愈。
+    void error
+    return false
   }
-})
-
-document.querySelector('#copy').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(linkInput.value)
-    hint.textContent = '链接已复制'
-  } catch {
-    linkInput.select()
-    hint.textContent = '请按 Ctrl+C 复制选中的链接'
-  }
-})
-
-document.querySelector('#rotate').addEventListener('click', async () => {
-  try {
-    render(await call('/rotate', 'POST'))
-    hint.textContent = '旧链接已失效，这是一条新链接'
-  } catch (error) {
-    fail(error)
-  }
-})
-
-try {
-  render(await call(''))
-} catch (error) {
-  fail(error)
 }
+
+async function present() {
+  if (await probe()) {
+    box.hidden = false
+    controls.hidden = false
+    missing.hidden = true
+    main.dataset.state = 'ready'
+    return
+  }
+  box.hidden = true
+  controls.hidden = true
+  missing.hidden = false
+  main.dataset.state = 'missing'
+  window.setTimeout(present, 3000)
+}
+
+document.getElementById('save').addEventListener('click', async () => {
+  const patch = {}
+  if (cwd.value.trim() !== '') patch.cwd = cwd.value.trim()
+  const ms = Number(timeout.value)
+  if (timeout.value.trim() !== '' && Number.isFinite(ms) && ms > 0) patch.cardTimeoutMs = ms
+  if (Object.keys(patch).length === 0) {
+    say('没有要保存的内容：留空表示不修改', true)
+    return
+  }
+  try {
+    await call('/wechat/api/config', patch)
+    say('配置已保存')
+  } catch (error) {
+    say(`保存失败：${error instanceof Error ? error.message : String(error)}`, true)
+  }
+})
+
+document.getElementById('relogin').addEventListener('click', async () => {
+  try {
+    const result = await call('/wechat/api/relogin')
+    say(result.message ?? '已重新生成二维码')
+    reloadFrame()
+  } catch (error) {
+    say(`重新扫码失败：${error instanceof Error ? error.message : String(error)}`, true)
+  }
+})
+
+document.getElementById('logout').addEventListener('click', async () => {
+  try {
+    const result = await call('/wechat/api/logout')
+    say(result.message ?? '已退出登录')
+    reloadFrame()
+  } catch (error) {
+    say(`退出失败：${error instanceof Error ? error.message : String(error)}`, true)
+  }
+})
+
+void present()

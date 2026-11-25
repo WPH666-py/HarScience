@@ -352,6 +352,9 @@ const ALL_PLUGINS: readonly BundledPlugin[] = [
   // named a `github:` spec, which needs the network and breaks the offline promise); shipping the
   // archive beside the other repository-only plugins makes the same install resolve locally.
   { name: 'dsh-meme', version: '0.1.56', spec: 'file:plugins/dsh-meme-0.1.56.tgz', active: true },
+  // WeChat sign-in for the mobile-access window: the window embeds the page this plugin serves,
+  // and the phone talks to the assistant from WeChat over an outbound connection.
+  { name: 'dsh-wechat', version: '0.10.0', spec: 'file:plugins/dsh-wechat-0.10.0.tgz', active: true },
 ]
 
 /**
